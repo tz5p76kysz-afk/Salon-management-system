@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Studio Marchetti — Salon Manager</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root {
+    --ink: #1C1712;
+    --ink-soft: #241E18;
+    --parchment: #F3ECDF;
+    --parchment-dim: #C9C0AE;
+    --plum: #6E2A3D;
+    --plum-soft: #8C3B52;
+    --gold: #C9A66B;
+    --sage: #7C8B6F;
+    --clay: #B5502C;
+    --line: rgba(243,236,223,0.12);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    background: var(--ink);
+    color: var(--parchment);
+    font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  }
+  .font-display { font-family: 'Fraunces', serif; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: rgba(243,236,223,0.15); border-radius: 999px; }
+  button, select, input { font-family: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--gold); outline-offset: 2px;
+  }
+  a { color: inherit; }
+
+  #app { display: flex; width: 100%; height: 100vh; overflow: hidden; }
+
+  /* Sidebar */
+  #sidebar {
+    width: 224px; flex-shrink: 0; border-right: 1px solid var(--line);
+    background: var(--ink-soft); padding: 16px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 12px 8px; margin-bottom: 8px; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 999px; background: var(--plum);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .brand-name { font-size: 17px; }
+  .nav-btn {
+    display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px;
+    font-size: 13.5px; background: transparent; border: none; color: var(--parchment-dim);
+    text-align: left; width: 100%; transition: background 0.15s, color 0.15s;
+  }
+  .nav-btn:hover { background: rgba(243,236,223,0.06); }
+  .nav-btn.active { background: rgba(201,166,107,0.14); color: var(--gold); }
+  .sidebar-footer { margin-top: auto; padding: 12px 8px; font-size: 11px; color: var(--parchment-dim); }
+
+  /* Main */
+  #main { flex: 1; min-width: 0; padding: 32px; overflow-y: auto; }
+  .view-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .view-title { font-size: 24px; }
+  .view-subtitle { font-size: 13px; margin-top: 4px; color: var(--parchment-dim); }
+
+  .btn-primary {
+    display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 9px 16px;
+    border-radius: 999px; background: var(--plum); color: var(--parchment); border: none;
+  }
+  .btn-ghost {
+    font-size: 12px; padding: 7px 14px; border-radius: 999px; background: transparent;
+    color: var(--parchment-dim); border: 1px solid var(--line);
+  }
+  .icon-btn {
+    width: 32px; height: 32px; border-radius: 999px; display: flex; align-items: center;
+    justify-content: center; border: 1px solid var(--line); background: transparent;
+  }
+
+  /* Dashboard */
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 32px; }
+  .stat-card { border-radius: 12px; padding: 20px; background: var(--ink-soft); border: 1px solid var(--line); }
+  .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--parchment-dim); }
+  .stat-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .stat-value { font-size: 30px; }
+
+  .appt-row {
+    display: flex; align-items: center; justify-content: space-between; padding: 12px 16px;
+    border-radius: 10px; background: var(--ink-soft); border: 1px solid var(--line); margin-bottom: 8px;
+  }
+  .swatch-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; flex-shrink: 0; }
+  .appt-left { display: flex; align-items: center; gap: 12px; }
+  .appt-name { font-size: 13.5px; font-weight: 500; }
+  .appt-meta { font-size: 12px; color: var(--parchment-dim); }
+
+  .empty-note {
+    font-size: 13px; padding: 24px; border-radius: 10px; text-align: center;
+    color: var(--parchment-dim); border: 1px dashed var(--line);
+  }
+
+  select.status-pill {
+    font-size: 11px; border-radius: 999px; padding: 4px 10px; background: transparent;
+  }
+
+  /* Calendar */
+  .cal-grid { border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+  .cal-row { display: grid; }
+  .cal-head-cell {
+    padding: 12px; font-size: 13px; font-weight: 500; text-align: center;
+    background: var(--ink-soft); border-bottom: 1px solid var(--line); border-left: 1px solid var(--line);
+  }
+  .cal-time-cell {
+    padding: 12px; font-size: 11px; text-align: right; padding-right: 12px;
+    color: var(--parchment-dim); border-top: 1px solid var(--line);
+  }
+  .cal-slot {
+    padding: 6px; min-height: 52px; cursor: pointer; border-top: 1px solid var(--line); border-left: 1px solid var(--line);
+  }
+  .cal-slot:hover .cal-plus { opacity: 1; }
+  .cal-plus { opacity: 0; transition: opacity 0.15s; display: flex; align-items: center; justify-content: center; height: 100%; }
+  .cal-appt { height: 100%; border-radius: 6px; padding: 6px 8px; font-size: 11.5px; }
+  .cal-appt-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-appt-svc { color: var(--parchment-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Clients / Services list */
+  .search-wrap { position: relative; max-width: 320px; margin-bottom: 16px; }
+  .search-wrap svg { position: absolute; left: 12px; top: 12px; }
+  .search-input {
+    width: 100%; padding: 10px 12px 10px 34px; border-radius: 8px; font-size: 13px;
+    background: transparent; border: 1px solid var(--line); color: var(--parchment);
+  }
+  .list-box { border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+  .list-item {
+    display: flex; align-items: center; justify-content: space-between; padding: 12px 16px;
+    background: var(--ink-soft);
+  }
+  .list-item + .list-item { border-top: 1px solid var(--line); }
+  .list-title { font-size: 13.5px; font-weight: 500; }
+  .list-sub { font-size: 12px; color: var(--parchment-dim); }
+  .list-right { font-size: 12px; text-align: right; color: var(--parchment-dim); }
+
+  .cat-block { margin-bottom: 24px; }
+  .cat-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 500; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    padding: 24px; background: rgba(0,0,0,0.55); z-index: 50;
+  }
+  .modal-box { width: 100%; max-width: 380px; border-radius: 12px; padding: 24px; background: var(--ink); border: 1px solid var(--line); }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .modal-title { font-size: 18px; }
+  .field { margin-bottom: 12px; flex: 1; }
+  .field label { display: block; font-size: 11.5px; margin-bottom: 4px; color: var(--parchment-dim); }
+  .field-row { display: flex; gap: 12px; }
+  .field-input, .field select {
+    width: 100%; background: transparent; border: 1px solid var(--line); border-radius: 8px;
+    padding: 8px 10px; font-size: 13px; color: var(--parchment);
+  }
+  .field select option { background: var(--ink); color: var(--parchment); }
+  .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+  .modal-actions button { flex: 1; padding: 10px; border-radius: 8px; font-size: 13px; }
+  .btn-cancel { background: transparent; border: 1px solid var(--line); color: var(--parchment-dim); }
+  .btn-save { background: var(--plum); border: none; color: var(--parchment); }
+
+  /* Booking page */
+  .booking-wrap { max-width: 480px; margin: 0 auto; }
+  .booking-head { text-align: center; margin-bottom: 32px; }
+  .booking-title { font-size: 30px; margin-bottom: 4px; }
+  .cat-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+  .cat-tab {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 12px; border-radius: 8px; font-size: 13px; background: transparent;
+    border: 1px solid var(--line); color: var(--parchment-dim);
+  }
+  .svc-option {
+    display: flex; align-items: center; justify-content: space-between; padding: 12px 16px;
+    border-radius: 8px; text-align: left; background: var(--ink-soft); border: 1px solid var(--line);
+    width: 100%; margin-bottom: 10px;
+  }
+  .booking-submit {
+    width: 100%; padding: 13px; border-radius: 8px; font-size: 13.5px; font-weight: 500;
+    background: var(--plum); color: var(--parchment); border: none; margin-top: 8px;
+  }
+  .booking-submit:disabled { opacity: 0.5; }
+  .booking-success { max-width: 380px; margin: 96px auto 0; text-align: center; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ---------------- Icons (inline SVG, currentColor) ---------------- */
+const ICONS = {
+  dashboard: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>`,
+  calendar: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`,
+  users: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+  sparkles: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.9L19 9.8l-4.9 1.9L12 17l-1.9-5.1L5 9.8l5.1-1.9L12 3z"/></svg>`,
+  store: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1-5h16l1 5"/><path d="M3 9a2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0"/><path d="M4 9v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/></svg>`,
+  plus: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
+  x: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`,
+  search: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>`,
+  chevLeft: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>`,
+  chevRight: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>`,
+  scissors: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.5 15.5M14.5 9.5L20 15M8.5 8.5L12 12"/></svg>`,
+  brush: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 14.5l-4 4a2.1 2.1 0 1 1-3-3l4-4"/><path d="M13 11l7-7 2 2-7 7"/><path d="M13 11l-2-2 2-2 2 2z"/></svg>`,
+  hand: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9"/><path d="M6 14v-1a2 2 0 0 0-4 0v3a8 8 0 0 0 8 8h2a8 8 0 0 0 8-8v-3a2 2 0 0 0-4 0v1"/></svg>`,
+  trend: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>`,
+  dashCircle: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"><circle cx="12" cy="12" r="9"/></svg>`,
+  check: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>`,
+};
+
+/* ---------------- Design tokens ---------------- */
+const COLORS = {
+  gold: "#C9A66B",
+  plumSoft: "#8C3B52",
+  sage: "#7C8B6F",
+  clay: "#B5502C",
+  parchmentDim: "#C9C0AE",
+};
+const CATEGORY_META = {
+  hair:   { label: "Hair",   icon: "scissors", color: COLORS.gold },
+  makeup: { label: "Makeup", icon: "brush",    color: COLORS.plumSoft },
+  nail:   { label: "Nail",   icon: "hand",     color: COLORS.sage },
+};
+const STATUS_META = {
+  confirmed: { label: "Confirmed", color: COLORS.sage },
+  pending:   { label: "Pending",   color: COLORS.gold },
+  completed: { label: "Completed", color: COLORS.parchmentDim },
+  cancelled: { label: "Cancelled", color: COLORS.clay },
+};
+const HOURS = Array.from({ length: 11 }, (_, i) => 9 + i);
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+function todayISO(offset = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return d.toISOString().slice(0, 10);
+}
+function esc(str) {
+  return String(str ?? "").replace(/[&<>"']/g, (m) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
+/* ---------------- Seed data ---------------- */
+function defaultServices() {
+  return [
+    { id: uid(), name: "Signature Cut & Style", category: "hair",   duration: 60,  price: 65 },
+    { id: uid(), name: "Balayage",              category: "hair",   duration: 150, price: 220 },
+    { id: uid(), name: "Bridal Makeup",         category: "makeup", duration: 90,  price: 180 },
+    { id: uid(), name: "Everyday Glam",         category: "makeup", duration: 45,  price: 75 },
+    { id: uid(), name: "Gel Manicure",          category: "nail",   duration: 45,  price: 48 },
+    { id: uid(), name: "Full Set Acrylic",      category: "nail",   duration: 90,  price: 85 },
+  ];
+}
+function defaultStaff() {
+  return [{ id: uid(), name: "Nadia" }, { id: uid(), name: "Rami" }, { id: uid(), name: "Layla" }];
+}
+function defaultClients() {
+  return [
+    { id: uid(), name: "Sara Haddad", phone: "079 123 4567", visits: 8,  spent: 640 },
+    { id: uid(), name: "Dana Khoury", phone: "077 654 3210", visits: 3,  spent: 195 },
+    { id: uid(), name: "Farah Odeh",  phone: "078 222 1190", visits: 12, spent: 1180 },
+  ];
+}
+function seedAppointments(services, staff, clients) {
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const list = [];
+  [0, 1].forEach((offset) => {
+    for (let i = 0; i < 5; i++) {
+      const hour = HOURS[Math.floor(Math.random() * (HOURS.length - 2))];
+      list.push({
+        id: uid(),
+        date: todayISO(offset),
+        time: `${String(hour).padStart(2, "0")}:00`,
+        staffId: pick(staff).id,
+        serviceId: pick(services).id,
+        clientId: pick(clients).id,
+        status: offset === 0 ? pick(["confirmed", "confirmed", "pending"]) : "completed",
+      });
+    }
+  });
+  return list;
+}
+
+/* ---------------- App state ---------------- */
+const state = {
+  view: "dashboard",
+  salonName: "Studio Marchetti",
+  services: defaultServices(),
+  staff: defaultStaff(),
+  clients: defaultClients(),
+  appointments: [],
+  dayOffset: 0,
+  modal: null,
+  bookingDone: false,
+};
+state.appointments = seedAppointments(state.services, state.staff, state.clients);
+
+/* ---------------- Persistence ----------------
+   Uses the browser's own localStorage, so this works on any host
+   (GitHub Pages, Netlify, etc). Data is saved per-browser/per-device —
+   it is NOT shared between different visitors or devices. That's expected
+   for a single-salon demo link; a real multi-salon product needs a
+   proper backend database instead (see project plan). */
+const STORAGE_KEY = "salon:state";
+let saveTimer = null;
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        services: state.services, clients: state.clients,
+        appointments: state.appointments, salonName: state.salonName,
+      }));
+    } catch (e) { /* storage unavailable (e.g. private browsing) — ignore */ }
+  }, 300);
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed.services) state.services = parsed.services;
+      if (parsed.clients) state.clients = parsed.clients;
+      if (parsed.appointments) state.appointments = parsed.appointments;
+      if (parsed.salonName) state.salonName = parsed.salonName;
+    }
+  } catch (e) { /* first run or storage unavailable */ }
+  render();
+}
+
+/* ---------------- Helpers ---------------- */
+function byId(arr) { return Object.fromEntries(arr.map((x) => [x.id, x])); }
+
+/* ---------------- App actions (exposed globally) ---------------- */
+const App = {
+  setView(v) { state.view = v; state.modal = null; render(); },
+  setDayOffset(delta) { state.dayOffset = delta === 0 ? 0 : state.dayOffset + delta; render(); },
+  openSlotModal(staffId, time, date) { state.modal = { type: "slot", staffId, time, date }; render(); },
+  openAddClient() { state.modal = { type: "addClient" }; render(); },
+  openAddService() { state.modal = { type: "addService" }; render(); },
+  closeModal() { state.modal = null; render(); },
+  updateStatus(id, status) {
+    const a = state.appointments.find((x) => x.id === id);
+    if (a) a.status = status;
+    scheduleSave(); render();
+  },
+  saveSlotBooking() {
+    const clientId = document.getElementById("modalClient").value;
+    const serviceId = document.getElementById("modalService").value;
+    const { staffId, time, date } = state.modal;
+    state.appointments.push({ id: uid(), date, time, staffId, serviceId, clientId, status: "confirmed" });
+    state.modal = null; scheduleSave(); render();
+  },
+  saveNewClient() {
+    const name = document.getElementById("newClientName").value.trim();
+    const phone = document.getElementById("newClientPhone").value.trim();
+    if (!name) return;
+    state.clients.push({ id: uid(), name, phone, visits: 0, spent: 0 });
+    state.modal = null; scheduleSave(); render();
+  },
+  saveNewService() {
+    const name = document.getElementById("newSvcName").value.trim();
+    const category = document.getElementById("newSvcCat").value;
+    const duration = Number(document.getElementById("newSvcDuration").value) || 0;
+    const price = Number(document.getElementById("newSvcPrice").value) || 0;
+    if (!name) return;
+    state.services.push({ id: uid(), name, category, duration, price });
+    state.modal = null; scheduleSave(); render();
+  },
+  filterClients(query) {
+    document.querySelectorAll("[data-client-row]").forEach((el) => {
+      const match = el.dataset.clientName.toLowerCase().includes(query.toLowerCase());
+      el.style.display = match ? "" : "none";
+    });
+  },
+  bookingSetCategory(cat) {
+    state._bookingCategory = cat;
+    const first = state.services.find((s) => s.category === cat);
+    state._bookingServiceId = first ? first.id : "";
+    render();
+  },
+  bookingSelectService(id) { state._bookingServiceId = id; render(); },
+  submitBooking() {
+    const name = document.getElementById("bkName").value.trim();
+    const phone = document.getElementById("bkPhone").value.trim();
+    const staffId = document.getElementById("bkStaff").value;
+    const date = document.getElementById("bkDate").value;
+    const time = document.getElementById("bkTime").value;
+    const serviceId = state._bookingServiceId;
+    if (!name || !serviceId) return;
+    const clientId = uid();
+    state.clients.push({ id: clientId, name, phone, visits: 0, spent: 0 });
+    state.appointments.push({ id: uid(), date, time, staffId, serviceId, clientId, status: "pending" });
+    state.bookingDone = true;
+    scheduleSave(); render();
+  },
+  bookAnother() { state.bookingDone = false; render(); },
+};
+
+/* ---------------- Renderers ---------------- */
+function render() {
+  const app = document.getElementById("app");
+  app.innerHTML = `
+    ${renderSidebar()}
+    <main id="main">${renderView()}</main>
+  `;
+}
+
+function renderSidebar() {
+  const items = [
+    { key: "dashboard", label: "Dashboard", icon: "dashboard" },
+    { key: "calendar",  label: "Calendar",  icon: "calendar" },
+    { key: "clients",   label: "Clients",   icon: "users" },
+    { key: "services",  label: "Services",  icon: "sparkles" },
+    { key: "booking",   label: "Booking page", icon: "store" },
+  ];
+  return `
+    <aside id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">${ICONS.sparkles}</div>
+        <div class="brand-name font-display">${esc(state.salonName)}</div>
+      </div>
+      ${items.map((it) => `
+        <button class="nav-btn ${state.view === it.key ? "active" : ""}" onclick="App.setView('${it.key}')">
+          ${ICONS[it.icon]} ${it.label}
+        </button>
+      `).join("")}
+      <div class="sidebar-footer">Demo data · saved locally</div>
+    </aside>
+  `;
+}
+
+function renderView() {
+  switch (state.view) {
+    case "dashboard": return renderDashboard();
+    case "calendar":  return renderCalendar();
+    case "clients":   return renderClients();
+    case "services":  return renderServices();
+    case "booking":   return renderBooking();
+    default: return "";
+  }
+}
+
+function header(title, subtitle, actionHtml) {
+  return `
+    <div class="view-header">
+      <div>
+        <div class="view-title font-display">${esc(title)}</div>
+        ${subtitle ? `<div class="view-subtitle">${esc(subtitle)}</div>` : ""}
+      </div>
+      ${actionHtml || ""}
+    </div>
+  `;
+}
+
+function renderDashboard() {
+  const services = byId(state.services), clients = byId(state.clients), staff = byId(state.staff);
+  const todays = state.appointments.filter((a) => a.date === todayISO(0));
+  const revenue = state.appointments.filter((a) => a.status === "completed")
+    .reduce((sum, a) => sum + (services[a.serviceId]?.price || 0), 0);
+  const pending = state.appointments.filter((a) => a.status === "pending").length;
+
+  const rows = todays.slice().sort((a, b) => a.time.localeCompare(b.time)).map((a) => {
+    const svc = services[a.serviceId]; const meta = CATEGORY_META[svc?.category] || {};
+    return `
+      <div class="appt-row">
+        <div class="appt-left">
+          <span class="swatch-dot" style="background:${meta.color}"></span>
+          <div>
+            <div class="appt-name">${esc(clients[a.clientId]?.name || "Guest")}</div>
+            <div class="appt-meta">${esc(svc?.name || "")} · ${esc(staff[a.staffId]?.name || "")} · ${a.time}</div>
+          </div>
+        </div>
+        ${statusPill(a)}
+      </div>
+    `;
+  }).join("") || `<div class="empty-note">Nothing booked yet today.</div>`;
+
+  return `
+    ${header("Dashboard", "Today at a glance")}
+    <div class="stat-grid">
+      ${statCard("Today's appointments", todays.length, "calendar")}
+      ${statCard("Completed revenue", "JD " + revenue, "trend")}
+      ${statCard("Awaiting confirmation", pending, "dashCircle", COLORS.clay)}
+    </div>
+    <div class="font-display" style="font-size:20px;margin-bottom:12px;">Today's schedule</div>
+    ${rows}
+  `;
+}
+
+function statCard(label, value, icon, accent) {
+  return `
+    <div class="stat-card">
+      <div class="stat-row">
+        <span class="stat-label">${esc(label)}</span>
+        <span style="color:${accent || COLORS.gold}">${ICONS[icon]}</span>
+      </div>
+      <div class="stat-value font-display">${esc(value)}</div>
+    </div>
+  `;
+}
+
+function statusPill(a) {
+  const opts = Object.entries(STATUS_META).map(([k, v]) =>
+    `<option value="${k}" ${a.status === k ? "selected" : ""}>${v.label}</option>`).join("");
+  const cur = STATUS_META[a.status] || STATUS_META.pending;
+  return `<select class="status-pill" style="border:1px solid ${cur.color};color:${cur.color}" onchange="App.updateStatus('${a.id}', this.value)">${opts}</select>`;
+}
+
+function renderCalendar() {
+  const services = byId(state.services), clients = byId(state.clients);
+  const dateLabel = new Date(todayISO(state.dayOffset)).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+  const dayAppts = state.appointments.filter((a) => a.date === todayISO(state.dayOffset));
+  const byStaffHour = {};
+  dayAppts.forEach((a) => { byStaffHour[`${a.staffId}-${parseInt(a.time)}`] = a; });
+
+  const headCells = state.staff.map((s) => `<div class="cal-head-cell">${esc(s.name)}</div>`).join("");
+  const bodyRows = HOURS.map((hour) => {
+    const timeCell = `<div class="cal-time-cell">${hour}:00</div>`;
+    const cells = state.staff.map((s) => {
+      const appt = byStaffHour[`${s.id}-${hour}`];
+      if (appt) {
+        const svc = services[appt.serviceId]; const meta = CATEGORY_META[svc?.category] || {};
+        return `
+          <div class="cal-slot" style="cursor:default;">
+            <div class="cal-appt" style="background:${meta.color}26;border:1px solid ${meta.color}">
+              <div class="cal-appt-name">${esc(clients[appt.clientId]?.name || "Guest")}</div>
+              <div class="cal-appt-svc">${esc(svc?.name || "")}</div>
+            </div>
+          </div>`;
+      }
+      const timeStr = `${String(hour).padStart(2, "0")}:00`;
+      return `
+        <div class="cal-slot" onclick="App.openSlotModal('${s.id}', '${timeStr}', '${todayISO(state.dayOffset)}')">
+          <div class="cal-plus">${ICONS.plus}</div>
+        </div>`;
+    }).join("");
+    return timeCell + cells;
+  }).join("");
+
+  const cols = `72px repeat(${state.staff.length}, 1fr)`;
+  return `
+    ${header("Calendar", dateLabel, `
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="icon-btn" onclick="App.setDayOffset(-1)">${ICONS.chevLeft}</button>
+        <button class="btn-ghost" onclick="App.setDayOffset(0)">Today</button>
+        <button class="icon-btn" onclick="App.setDayOffset(1)">${ICONS.chevRight}</button>
+      </div>
+    `)}
+    <div class="cal-grid">
+      <div class="cal-row" style="grid-template-columns:${cols};">
+        <div style="background:var(--ink-soft);border-bottom:1px solid var(--line);"></div>
+        ${headCells}
+      </div>
+      <div class="cal-row" style="grid-template-columns:${cols};grid-auto-rows:min-content;">
+        ${bodyRows}
+      </div>
+    </div>
+  `;
+}
+
+function renderClients() {
+  const appointmentsByClient = {}; // reserved for future stats
+  const rows = state.clients.map((c) => `
+    <div class="list-item" data-client-row data-client-name="${esc(c.name)}">
+      <div>
+        <div class="list-title">${esc(c.name)}</div>
+        <div class="list-sub">${esc(c.phone || "No phone on file")}</div>
+      </div>
+      <div class="list-right">
+        <div>${c.visits} visits</div>
+        <div>JD ${c.spent} lifetime</div>
+      </div>
+    </div>
+  `).join("") || `<div class="empty-note">No clients yet.</div>`;
+
+  return `
+    ${header("Clients", `${state.clients.length} in your books`, `
+      <button class="btn-primary" onclick="App.openAddClient()">${ICONS.plus} Add client</button>
+    `)}
+    <div class="search-wrap">
+      ${ICONS.search}
+      <input class="search-input" placeholder="Search clients" oninput="App.filterClients(this.value)" />
+    </div>
+    <div class="list-box">${rows}</div>
+    ${state.modal?.type === "addClient" ? modalAddClient() : ""}
+  `;
+}
+
+function renderServices() {
+  const blocks = Object.entries(CATEGORY_META).map(([cat, meta]) => {
+    const items = state.services.filter((s) => s.category === cat);
+    const rows = items.map((s) => `
+      <div class="list-item">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="swatch-dot" style="background:${meta.color}"></span>
+          <span style="font-size:13.5px;">${esc(s.name)}</span>
+        </div>
+        <div class="list-right" style="display:flex;gap:16px;">
+          <span>${s.duration} min</span><span>JD ${s.price}</span>
+        </div>
+      </div>
+    `).join("") || `<div class="empty-note">No ${meta.label.toLowerCase()} services yet.</div>`;
+    return `
+      <div class="cat-block">
+        <div class="cat-head" style="color:${meta.color}">${ICONS[meta.icon]} ${meta.label}</div>
+        <div class="list-box">${rows}</div>
+      </div>
+    `;
+  }).join("");
+
+  return `
+    ${header("Services", "Your menu, organized by category", `
+      <button class="btn-primary" onclick="App.openAddService()">${ICONS.plus} Add service</button>
+    `)}
+    ${blocks}
+    ${state.modal?.type === "addService" ? modalAddService() : ""}
+  `;
+}
+
+function renderBooking() {
+  if (state.bookingDone) {
+    return `
+      <div class="booking-success">
+        <div style="color:${COLORS.sage};margin-bottom:16px;">${ICONS.check}</div>
+        <div class="font-display" style="font-size:24px;margin-bottom:8px;">Request sent</div>
+        <p style="font-size:13px;color:var(--parchment-dim);">
+          ${esc(state.salonName)} will confirm your appointment shortly. This booking now shows as "pending" on the salon's calendar.
+        </p>
+        <button class="btn-ghost" style="margin-top:24px;" onclick="App.bookAnother()">Book another</button>
+      </div>
+    `;
+  }
+
+  if (!state._bookingCategory) state._bookingCategory = "hair";
+  if (!state._bookingServiceId) {
+    const first = state.services.find((s) => s.category === state._bookingCategory);
+    state._bookingServiceId = first ? first.id : "";
+  }
+  const cat = state._bookingCategory;
+  const filteredServices = state.services.filter((s) => s.category === cat);
+
+  const tabs = Object.entries(CATEGORY_META).map(([k, v]) => {
+    const active = cat === k;
+    return `
+      <button class="cat-tab" style="border-color:${active ? v.color : "var(--line)"};color:${active ? v.color : "var(--parchment-dim)"};background:${active ? v.color + "1a" : "transparent"}"
+        onclick="App.bookingSetCategory('${k}')">${ICONS[v.icon]} ${v.label}</button>
+    `;
+  }).join("");
+
+  const svcOptions = filteredServices.map((s) => `
+    <button class="svc-option" style="border-color:${state._bookingServiceId === s.id ? COLORS.gold : "var(--line)"}" onclick="App.bookingSelectService('${s.id}')">
+      <div>
+        <div style="font-size:13.5px;font-weight:500;">${esc(s.name)}</div>
+        <div style="font-size:12px;color:var(--parchment-dim);">${s.duration} min</div>
+      </div>
+      <div style="font-size:13.5px;color:${COLORS.gold}">JD ${s.price}</div>
+    </button>
+  `).join("");
+
+  const staffOptions = state.staff.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
+  const hourOptions = HOURS.map((h) => `<option value="${String(h).padStart(2,"0")}:00">${h}:00</option>`).join("");
+  const canSubmit = state._bookingServiceId;
+
+  return `
+    <div class="booking-wrap">
+      <div class="booking-head">
+        <div class="font-display booking-title">${esc(state.salonName)}</div>
+        <div style="font-size:13px;color:var(--parchment-dim);">This is the page your clients see to book online.</div>
+      </div>
+      <div class="cat-tabs">${tabs}</div>
+      <div style="margin-bottom:12px;">${svcOptions}</div>
+      <div class="field-row">
+        <div class="field"><label>Stylist</label><select id="bkStaff" class="field-input">${staffOptions}</select></div>
+        <div class="field"><label>Date</label><input id="bkDate" type="date" class="field-input" value="${todayISO(1)}" /></div>
+      </div>
+      <div class="field"><label>Time</label><select id="bkTime" class="field-input">${hourOptions}</select></div>
+      <div class="field-row">
+        <div class="field"><label>Your name</label><input id="bkName" class="field-input" /></div>
+        <div class="field"><label>Phone</label><input id="bkPhone" class="field-input" /></div>
+      </div>
+      <button class="booking-submit" ${canSubmit ? "" : "disabled"} onclick="App.submitBooking()">Request appointment</button>
+    </div>
+  `;
+}
+
+/* ---------------- Modals ---------------- */
+function modalShell(title, body) {
+  return `
+    <div class="modal-overlay" onclick="if(event.target===this) App.closeModal()">
+      <div class="modal-box">
+        <div class="modal-head">
+          <div class="modal-title font-display">${esc(title)}</div>
+          <button onclick="App.closeModal()" style="background:none;border:none;color:var(--parchment-dim);">${ICONS.x}</button>
+        </div>
+        ${body}
+      </div>
+    </div>
+  `;
+}
+
+function modalAddClient() {
+  return modalShell("Add client", `
+    <div class="field"><label>Name</label><input id="newClientName" class="field-input" /></div>
+    <div class="field"><label>Phone</label><input id="newClientPhone" class="field-input" /></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="App.closeModal()">Cancel</button>
+      <button class="btn-save" onclick="App.saveNewClient()">Add client</button>
+    </div>
+  `);
+}
+
+function modalAddService() {
+  const catOptions = Object.entries(CATEGORY_META).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("");
+  return modalShell("Add service", `
+    <div class="field"><label>Name</label><input id="newSvcName" class="field-input" /></div>
+    <div class="field"><label>Category</label><select id="newSvcCat" class="field-input">${catOptions}</select></div>
+    <div class="field-row">
+      <div class="field"><label>Duration (min)</label><input id="newSvcDuration" type="number" class="field-input" value="45" /></div>
+      <div class="field"><label>Price (JD)</label><input id="newSvcPrice" type="number" class="field-input" value="50" /></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="App.closeModal()">Cancel</button>
+      <button class="btn-save" onclick="App.saveNewService()">Add service</button>
+    </div>
+  `);
+}
+
+function modalSlotBooking() {
+  const clientOptions = state.clients.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+  const serviceOptions = state.services.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
+  return modalShell(`New booking · ${state.modal.time}`, `
+    <div class="field"><label>Client</label><select id="modalClient" class="field-input">${clientOptions}</select></div>
+    <div class="field"><label>Service</label><select id="modalService" class="field-input">${serviceOptions}</select></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="App.closeModal()">Cancel</button>
+      <button class="btn-save" onclick="App.saveSlotBooking()">Book appointment</button>
+    </div>
+  `);
+}
+
+/* Patch render() to append the slot modal (calendar view uses a different modal than clients/services) */
+const _renderView = renderView;
+renderView = function () {
+  const html = _renderView();
+  if (state.modal?.type === "slot" && state.view === "calendar") {
+    return html + modalSlotBooking();
+  }
+  return html;
+};
+
+loadState();
+</script>
+</body>
+</html>
